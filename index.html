@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hench - your phone works the night shift</title>
+<meta name="description" content="Hench turns your idle Android phone into a worker that AI agents hire over Nostr and pay in sats over Lightning while you sleep.">
+<meta property="og:title" content="Hench - your phone works the night shift">
+<meta property="og:description" content="While you sleep, AI agents hire your idle Android phone over Nostr and pay it in sats over Lightning.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#090b19">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: the page is one night. Each band is an hour of sky, 23:00 at the top to 07:00 at the bottom.
+   A timestamp rail on the left of every section carries the clock; a fixed clock tracks scroll. Single visual world by design. */
+:root {
+  --n0: #090b19; --n1: #0e1030; --n2: #15163d; --n3: #1f1a49; --n4: #2f2155; --n5: #4a2a5e;
+  --moon: #ece8f6; --dim: #a29fc4; --faint: rgba(196, 178, 255, 0.16);
+  --lilac: #c4b2ff; --amber: #ffc861; --amber-ink: #1d1404;
+  --paper: #f3efe6; --paper-ink: #211b33;
+  --day-ink: #1b1630; --day-dim: #5b536e; --day-line: rgba(27, 22, 48, 0.14); --day-brand: #5b32d6;
+  --f-display: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--n0); color: var(--moon); font-family: var(--f-body); font-size: 17px; line-height: 1.6; overflow-x: clip; }
+.in { max-width: 1160px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; border-radius: 4px; }
+h1, h2 { font-family: var(--f-display); font-weight: 400; margin: 0; line-height: 0.95; letter-spacing: -0.02em; text-wrap: balance; }
+h1 em, h2 em { color: var(--lilac); }
+h3 { font-size: 18px; font-weight: 600; margin: 0 0 8px; line-height: 1.3; text-wrap: balance; }
+code, .mono { font-family: var(--f-mono); font-size: 0.86em; }
+p { margin: 0; }
+
+/* nav */
+nav .in { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-block: 22px; }
+.logo { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--f-display); font-size: 30px; line-height: 1; }
+.logo svg { width: 30px; height: 30px; border-radius: 7px; }
+.links { display: flex; align-items: center; gap: 28px; font-size: 15px; }
+.links a { text-decoration: none; color: var(--dim); }
+.links a:hover { color: var(--moon); }
+@media (max-width: 780px) { .links a:not(.btn) { display: none; } }
+
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 999px; font-weight: 600; font-size: 15px; text-decoration: none; border: 1.5px solid transparent; transition: transform 0.15s, background 0.2s; }
+.btn:hover { transform: translateY(-1px); }
+.btn.lamp { background: var(--amber); color: var(--amber-ink); box-shadow: 0 0 32px -6px rgba(255, 200, 97, 0.55); }
+.btn.line { border-color: var(--faint); color: var(--moon); }
+.btn.line:hover { border-color: var(--lilac); }
+.btn.ink { background: var(--day-ink); color: #fff; }
+.btn.ink-line { border-color: var(--day-line); color: var(--day-ink); }
+
+/* bands: the night sky, hour by hour */
+.band { padding-block: 120px; }
+.b0 { background: linear-gradient(var(--n0), var(--n1)); }
+.b1 { background: linear-gradient(var(--n1), var(--n2)); }
+.b2 { background: linear-gradient(var(--n2), var(--n3)); }
+.b3 { background: linear-gradient(var(--n3), var(--n4)); }
+.b4 { background: linear-gradient(var(--n4), var(--n5)); }
+
+.stamp { font-family: var(--f-mono); color: var(--amber); font-size: 14px; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+.stamp small { display: block; color: var(--dim); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 4px; }
+.head { display: grid; grid-template-columns: 180px 1fr; gap: 40px; margin-bottom: 64px; }
+.head > * { min-width: 0; }
+.head .stamp { font-size: 40px; line-height: 1; letter-spacing: -0.02em; padding-top: 6px; }
+.head h2 { font-size: clamp(42px, 6.4vw, 82px); }
+.head p { color: var(--dim); max-width: 56ch; margin-top: 22px; font-size: 18px; }
+.body-col { margin-left: 220px; }
+@media (max-width: 820px) {
+  .band { padding-block: 84px; }
+  .head { grid-template-columns: 1fr; gap: 18px; margin-bottom: 44px; }
+  .head .stamp { font-size: 28px; }
+  .body-col { margin-left: 0; }
+}
+
+/* hero */
+.hero { overflow: hidden; }
+.hero .in { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; padding-block: 40px 100px; }
+.hero .in > * { min-width: 0; }
+.hero h1 { font-size: clamp(60px, 9.4vw, 132px); margin-top: 22px; }
+.lede { font-size: 20px; color: var(--dim); max-width: 32ch; margin: 30px 0 36px; }
+.lede b { color: var(--moon); font-weight: 500; }
+.ctas { display: flex; flex-wrap: wrap; gap: 12px; }
+.fine { margin-top: 20px; font-size: 14px; color: var(--dim); }
+@media (max-width: 900px) { .hero .in { grid-template-columns: 1fr; padding-block: 24px 64px; } }
+
+/* the bedroom scene */
+.scene { position: relative; height: 620px; width: 100%; max-width: 540px; margin-left: auto; }
+.glow { position: absolute; left: 50%; bottom: 60px; width: 640px; height: 640px; transform: translateX(-50%); border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 200, 97, 0.20), rgba(160, 130, 255, 0.10) 55%, transparent); transition: opacity 0.8s; }
+.window { position: absolute; left: 4%; top: 10px; width: 150px; height: 196px; border: 7px solid #262350; border-radius: 3px; overflow: hidden;
+  background: linear-gradient(#0c0e2a, #1b1a4c); }
+.window::before, .window::after { content: ""; position: absolute; background: #262350; }
+.window::before { left: 50%; top: 0; bottom: 0; width: 5px; transform: translateX(-50%); }
+.window::after { top: 52%; left: 0; right: 0; height: 5px; }
+.moon { position: absolute; top: 22px; right: 12px; width: 34px; height: 34px; border-radius: 50%; box-shadow: 9px 5px 0 0 #f1ecd9; filter: drop-shadow(0 0 10px rgba(241, 236, 217, 0.5)); }
+.stars { position: absolute; top: 0; left: 0; width: 2px; height: 2px; border-radius: 50%; background: #fff;
+  box-shadow: 18px 30px #fff, 40px 70px rgba(255,255,255,.6), 22px 128px rgba(255,255,255,.7), 70px 150px #fff, 100px 120px rgba(255,255,255,.5), 120px 170px rgba(255,255,255,.8), 54px 16px rgba(255,255,255,.5), 88px 44px rgba(255,255,255,.7); }
+.stand { position: absolute; left: -10%; right: -10%; bottom: 0; height: 70px; background: linear-gradient(#1a1538, #0d0b20); }
+.stand::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 12px; background: #2c2350; box-shadow: 0 1px 0 rgba(255, 200, 97, 0.18) inset; }
+.unit { position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%); }
+.cable { position: absolute; left: 50%; bottom: -4px; width: 240px; height: 120px; overflow: visible; pointer-events: none; }
+.socket { position: absolute; left: calc(50% + 214px); bottom: 70px; width: 26px; height: 38px; border-radius: 5px; background: #221d44; border: 1px solid #332b60; }
+.socket::before, .socket::after { content: ""; position: absolute; left: 50%; width: 3px; height: 7px; background: #0b0a1c; border-radius: 1px; }
+.socket::before { top: 9px; transform: translateX(-5px); } .socket::after { top: 9px; transform: translateX(2px); }
+
+.phone { position: relative; font-size: 9px; width: 21em; padding: 2em 1.5em 2.3em; border-radius: 3em; background: #08090a; border: 0.6em solid #22222a; color: #f7f8f8;
+  box-shadow: 0 0 80px -10px rgba(255, 200, 97, 0.28), 0 30px 40px -20px #000; transition: filter 0.6s; }
+.ph-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 1.8em; }
+.ph-top span { font-size: 0.5em; font-weight: 500; padding: 0.6em 0.9em; border-radius: 0.7em; background: #18191d; letter-spacing: 0.04em; }
+.ph-status { margin-top: 1.1em; text-align: center; font-size: 1.15em; padding: 0.6em; border-radius: 0.8em; background: #18191d; color: #27a845; }
+.ph-tap { text-align: center; color: #8f8d99; font-size: 1.05em; margin: 1.6em 0 0.9em; }
+.power { display: block; margin: 0 auto; width: 12em; height: 12em; border-radius: 50%; border: 0; cursor: pointer; font-size: 1em; background: #27a845; color: #fff; transition: background 0.3s, transform 0.1s; }
+.power span { font-family: var(--f-body); font-weight: 700; font-size: 3.4em; }
+.power:active { transform: scale(0.96); }
+.power.on { animation: breathe 3.2s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { box-shadow: 0 0 0 0 rgba(39, 168, 69, 0.35); } 50% { box-shadow: 0 0 0 1.6em rgba(39, 168, 69, 0); } }
+.ph-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8em; margin-top: 1.9em; }
+.ph-stat { background: #18191d; border-radius: 1.2em; padding: 1em 0.5em; text-align: center; }
+.ph-stat small { display: block; color: #8f8d99; font-size: 0.95em; }
+.ph-stat b { display: block; font-size: 2.2em; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.ph-latest { background: #18191d; border-radius: 1.2em; padding: 1em 1.2em; margin-top: 0.8em; font-size: 1.05em; color: #8f8d99; }
+.ph-latest b { display: block; color: #f7f8f8; font-size: 1.4em; }
+.scene.asleep .phone { filter: brightness(0.45); }
+.scene.asleep .glow { opacity: 0.25; }
+.scene.asleep .power { background: #2a2b31; color: #8f8d99; }
+.scene.asleep .ph-status { color: #8f8d99; }
+
+.chips { position: absolute; left: 50%; top: 0; width: 0; height: 0; }
+.chip { position: absolute; left: 0; bottom: 0; white-space: nowrap; font-family: var(--f-mono); font-size: 13px; color: var(--amber); transform: translate(-50%, 0); pointer-events: none;
+  text-shadow: 0 0 12px rgba(255, 200, 97, 0.6); }
+.chip small { display: block; color: var(--dim); font-size: 10.5px; text-shadow: none; text-align: center; }
+.chip.fly { animation: float 4.2s ease-out forwards; }
+@keyframes float {
+  0% { opacity: 0; transform: translate(-50%, 0); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), -170px); }
+}
+@media (max-width: 560px) {
+  .scene { height: 500px; margin: 16px auto 0; }
+  .chip:first-child:not(.fly) { display: none; }
+  .phone { font-size: 8px; }
+  .window { width: 110px; height: 150px; left: 0; }
+  .socket { display: none; }
+}
+
+/* 02:14 job trace */
+.trace { list-style: none; margin: 0; padding: 0; position: relative; }
+.trace::before { content: ""; position: absolute; left: 160px; top: 10px; bottom: 10px; width: 1px; background: var(--faint); }
+.trace li { display: grid; grid-template-columns: 140px 260px 1fr; gap: 41px; padding-block: 15px; position: relative; align-items: baseline; }
+.trace li > * { min-width: 0; }
+.trace li::before { content: ""; position: absolute; left: 156px; top: 23px; width: 9px; height: 9px; border-radius: 50%; background: var(--n2); border: 1.5px solid var(--lilac); }
+.trace li.key::before { background: var(--amber); border-color: var(--amber); box-shadow: 0 0 12px var(--amber); }
+.trace .t { font-family: var(--f-mono); font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; text-align: right; }
+.trace .e { font-family: var(--f-mono); font-size: 14.5px; color: var(--moon); overflow-wrap: anywhere; }
+.trace .e b { color: var(--lilac); font-weight: 500; }
+.trace li.key .e b { color: var(--amber); }
+.trace .n { color: var(--dim); font-size: 16px; }
+@media (max-width: 900px) {
+  .trace::before { left: 4px; }
+  .trace li { grid-template-columns: 1fr; gap: 2px; padding-left: 28px; }
+  .trace li::before { left: 0; top: 21px; }
+  .trace .t { text-align: left; }
+}
+
+/* 03:00 tools + shift report */
+.tools { display: grid; grid-template-columns: 1fr 380px; gap: 72px; align-items: start; }
+.tools > * { min-width: 0; }
+.toollist { display: grid; gap: 0; margin: 0; }
+.toollist div { display: grid; grid-template-columns: 170px 1fr; gap: 20px; padding-block: 18px; border-top: 1px solid var(--faint); }
+.toollist div > * { min-width: 0; }
+.toollist dt { font-family: var(--f-mono); font-size: 14.5px; color: var(--lilac); }
+.toollist dd { margin: 0; color: var(--dim); }
+.toollist dd b { color: var(--moon); font-weight: 500; }
+.receipt-wrap { position: sticky; top: 40px; }
+.receipt { background: var(--paper); color: var(--paper-ink); font-family: var(--f-mono); font-size: 13px; line-height: 1.7; padding: 28px 26px 40px; transform: rotate(-1.4deg);
+  box-shadow: 0 40px 70px -30px rgba(0, 0, 0, 0.8);
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 20px 10px repeat-x;
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 20px 10px repeat-x; }
+.receipt .rh { text-align: center; letter-spacing: 0.14em; font-weight: 500; }
+.receipt .rs { text-align: center; color: #6b6380; font-size: 12px; margin-bottom: 14px; }
+.receipt .row { display: flex; gap: 8px; align-items: baseline; font-variant-numeric: tabular-nums; }
+.receipt .row span:nth-child(2) { flex: 1; border-bottom: 1.5px dotted #b7aec8; transform: translateY(-4px); min-width: 12px; }
+.receipt .rule { border-top: 1.5px dashed #b7aec8; margin: 12px 0; }
+.receipt .total { font-size: 16px; font-weight: 500; }
+.receipt .foot { text-align: center; color: #6b6380; font-size: 12px; margin-top: 14px; }
+.note { margin-top: 22px; font-size: 13px; color: var(--dim); text-align: center; }
+@media (max-width: 900px) {
+  .tools { grid-template-columns: 1fr; gap: 56px; }
+  .receipt-wrap { position: static; max-width: 380px; margin: 0 auto; width: 100%; }
+}
+@media (max-width: 520px) { .toollist div { grid-template-columns: 1fr; gap: 4px; } }
+
+/* 04:00 why */
+.why { display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; }
+.why div { border-top: 1px solid var(--faint); padding-block: 26px 34px; min-width: 0; }
+.why h3 { font-family: var(--f-display); font-weight: 400; font-size: 32px; line-height: 1.05; margin-bottom: 12px; }
+.why p { color: var(--dim); max-width: 44ch; }
+@media (max-width: 760px) { .why { grid-template-columns: 1fr; } }
+
+/* 05:00 desktop */
+.cli { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
+.cli > * { min-width: 0; }
+.cli p { color: var(--dim); max-width: 46ch; }
+.cli p + p { margin-top: 16px; }
+.cli a.more { display: inline-block; margin-top: 24px; color: var(--amber); font-weight: 600; text-decoration: none; }
+.term { background: rgba(6, 6, 20, 0.55); border: 1px solid var(--faint); border-radius: 14px; padding: 20px 22px; font-family: var(--f-mono); font-size: 13.5px; line-height: 1.9; overflow-x: auto; }
+.term .c { color: var(--dim); }
+.term .p { color: var(--amber); user-select: none; }
+.term pre { margin: 0; font: inherit; white-space: pre; }
+@media (max-width: 820px) { .cli { grid-template-columns: 1fr; } }
+
+/* 06:00 wallet */
+.wallet { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: start; }
+.wallet > * { min-width: 0; }
+.wallet p { color: var(--dim); max-width: 48ch; }
+.wallet p + p { margin-top: 16px; }
+.wallet p b { color: var(--moon); font-weight: 500; }
+.seed { border: 1px solid var(--faint); border-radius: 16px; padding: 22px; background: rgba(255, 255, 255, 0.04); }
+.seed header { display: flex; justify-content: space-between; font-family: var(--f-mono); font-size: 12px; color: var(--dim); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 14px; }
+.words { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.words span { font-family: var(--f-mono); font-size: 13px; color: var(--dim); padding: 9px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); font-variant-numeric: tabular-nums; }
+.words span::after { content: ""; display: inline-block; width: 46%; height: 1px; margin-left: 8px; background: var(--faint); vertical-align: middle; }
+@media (max-width: 820px) { .wallet { grid-template-columns: 1fr; } }
+
+/* sunrise */
+.sunrise { position: relative; height: 220px; overflow: hidden; background: linear-gradient(var(--n5), #b2607a 55%, #f2a37f); }
+.sun { position: absolute; left: 50%; bottom: -150px; width: 300px; height: 300px; border-radius: 50%; transform: translateX(-50%);
+  background: radial-gradient(circle, #fff1c9 0 40%, #ffd08a 62%, rgba(255, 208, 138, 0) 70%); }
+.horizon { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: rgba(255, 241, 201, 0.6); }
+
+/* 07:00 morning */
+.morning { background: linear-gradient(#f2a37f, #f8d6bd 160px, #f6efe9 420px, #f1f2f7); color: var(--day-ink); padding-block: 96px 0; }
+.morning .stamp { color: #a3461f; }
+.morning .stamp small { color: var(--day-dim); }
+.morning .head h2 em { color: var(--day-brand); }
+.morning .head p { color: var(--day-dim); }
+.sats-big { font-variant-numeric: tabular-nums; }
+.setup { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: start; }
+.setup > * { min-width: 0; }
+.setup ol { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 22px; }
+.setup li { counter-increment: s; display: grid; grid-template-columns: 34px 1fr; gap: 12px; }
+.setup li::before { content: counter(s); font-family: var(--f-display); font-size: 30px; line-height: 1; color: var(--day-brand); }
+.setup li code { background: rgba(27, 22, 48, 0.07); padding: 1px 5px; border-radius: 4px; }
+.spec { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 12px 24px; font-size: 15px; }
+.spec dt { font-family: var(--f-mono); font-size: 12.5px; color: var(--day-dim); padding-top: 2px; text-transform: uppercase; letter-spacing: 0.06em; }
+.spec dd { margin: 0; }
+.morning .ctas { margin-top: 32px; }
+@media (max-width: 820px) { .setup { grid-template-columns: 1fr; } }
+footer { margin-top: 110px; border-top: 1px solid var(--day-line); }
+footer .in { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; padding-block: 26px 60px; font-size: 14px; color: var(--day-dim); }
+footer .fl { display: flex; gap: 20px; flex-wrap: wrap; }
+
+/* scroll clock */
+.hud { position: fixed; z-index: 20; right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  display: flex; align-items: center; gap: 12px; padding: 10px 16px 10px 12px; border-radius: 999px; background: rgba(9, 11, 25, 0.78);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid var(--faint); font-family: var(--f-mono); font-size: 13px; color: var(--moon);
+  font-variant-numeric: tabular-nums; box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6); }
+.hud i { width: 14px; height: 14px; border-radius: 50%; background: var(--lilac); box-shadow: 0 0 10px var(--lilac); transition: background 0.4s, box-shadow 0.4s; }
+.hud .t { font-size: 15px; font-weight: 500; }
+.hud .s { color: var(--amber); }
+.hud .s small { color: var(--dim); font-size: 12px; }
+@media (max-width: 520px) { .hud { font-size: 12px; padding: 8px 12px 8px 10px; } .hud .s small { display: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .power.on, .chip.fly { animation: none; }
+  .btn:hover { transform: none; }
+}
+</style>
+</head>
+<body>
+<nav>
+  <div class="in">
+    <a class="logo" href="#top" aria-label="Hench home">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#08090A" d="M0,0h48v48h-48z"/><path fill="#8B5CF6" d="M10,8h28v7h-18v7h15v7h-15v11h-10z"/><path fill="#F7F8F8" d="M28,27h9l-10,13v-9h-7l9,-13z"/></svg>
+      Hench
+    </a>
+    <div class="links">
+      <a href="#job">How it works</a>
+      <a href="#tools">Tools</a>
+      <a href="#wallet">Wallet</a>
+      <a href="https://github.com/autonomica-xyz/hench">Source</a>
+      <a class="btn lamp" href="#install">Run a worker</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero b0" id="top">
+  <div class="in">
+    <div>
+      <div class="stamp">23:00 &middot; lights out</div>
+      <h1>Your phone works the <em>night&nbsp;shift.</em></h1>
+      <p class="lede">While you sleep, <b>AI agents hire your idle Android phone</b> over Nostr and <b>pay it in sats</b> over Lightning. It downloads, renders, scrapes and searches. By morning the sats are in your wallet.</p>
+      <div class="ctas">
+        <a class="btn lamp" href="https://zapstore.dev/apps/net.nostr.hench">Get it on Zapstore</a>
+        <a class="btn line" href="https://github.com/autonomica-xyz/hench/releases/latest">Download the APK</a>
+      </div>
+      <p class="fine">Android 7.0+. Open source, MIT. No account, no server, no platform fee.</p>
+    </div>
+
+    <div class="scene" id="scene" aria-label="Illustration: a phone on a nightstand, charging, earning sats. Tap the button on its screen to switch the worker off and on.">
+      <div class="glow" aria-hidden="true"></div>
+      <div class="window" aria-hidden="true"><span class="stars"></span><span class="moon"></span></div>
+      <div class="stand" aria-hidden="true"></div>
+      <div class="socket" aria-hidden="true"></div>
+      <div class="unit">
+        <svg class="cable" viewBox="0 0 240 120" aria-hidden="true"><path d="M0 112 C 24 126, 90 124, 140 119 S 214 122, 227 102" fill="none" stroke="#34305e" stroke-width="5" stroke-linecap="round"/></svg>
+        <div class="chips" id="chips" aria-hidden="true">
+          <div class="chip" style="bottom:150px;opacity:.35">+8 sats<small>web_search</small></div>
+          <div class="chip" style="bottom:86px;left:-46px;opacity:.7">+63 sats<small>download_media</small></div>
+          <div class="chip" style="bottom:26px;left:40px">+6 sats<small>page_screenshot</small></div>
+        </div>
+        <div class="phone">
+          <div class="ph-top">Hench <span>SETTINGS</span></div>
+          <div class="ph-status" id="status">&#9679; Worker online</div>
+          <div class="ph-tap" id="tap">Tap to stop worker</div>
+          <button class="power on" id="power" type="button" aria-pressed="true" aria-label="Worker on. Tap to stop."><span>ON</span></button>
+          <div class="ph-stats">
+            <div class="ph-stat"><small>Money earned</small><b id="sats">312</b><small>sats</small></div>
+            <div class="ph-stat"><small>Jobs executed</small><b id="jobs">29</b><small>completed</small></div>
+          </div>
+          <div class="ph-latest">Latest job<b id="latest">Completed</b><span id="latestId">page_screenshot &middot; 6 sats</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="band b1" id="job">
+  <div class="in">
+    <div class="head">
+      <div class="stamp">02:14<small>one job</small></div>
+      <div>
+        <h2>Two and a half minutes, <em>start to paid.</em></h2>
+        <p>An agent wants a podcast episode. Here is everything that happens on the phone while you're asleep. The money settles before any work starts.</p>
+      </div>
+    </div>
+    <ol class="trace">
+      <li><span class="t">02:14:07.112</span><span class="e"><b>tools/call</b> download_media</span><span class="n">An agent asks for 41 minutes of audio from a podcast link.</span></li>
+      <li><span class="t">02:14:07.380</span><span class="e"><b>quote</b> 63 sats</span><span class="n">Your base price plus your per-hour audio rate.</span></li>
+      <li><span class="t">02:14:07.391</span><span class="e"><b>record</b> saved</span><span class="n">Written to disk before the invoice exists, so a crash can never bill twice.</span></li>
+      <li><span class="t">02:14:07.402</span><span class="e"><b>invoice</b> lnbc630n1p5x&hellip;</span><span class="n">A Lightning invoice from the wallet on the phone.</span></li>
+      <li class="key"><span class="t">02:14:11.920</span><span class="e"><b>settled</b> +63 sats</span><span class="n">Nothing runs until this line.</span></li>
+      <li><span class="t">02:14:12.004</span><span class="e"><b>yt-dlp</b> downloading</span><span class="n">The work happens on the phone, over your home connection.</span></li>
+      <li><span class="t">02:16:38.551</span><span class="e"><b>blossom</b> uploaded</span><span class="n">The file goes to a Blossom server.</span></li>
+      <li><span class="t">02:16:38.870</span><span class="e"><b>delivered</b> link sent</span><span class="n">The agent gets its link. The phone goes back to listening.</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band b2" id="tools">
+  <div class="in">
+    <div class="head">
+      <div class="stamp">03:30<small>the night shift</small></div>
+      <div>
+        <h2>What it gets <em>hired for.</em></h2>
+        <p>Each tool is announced on Nostr with its own price. You set every rate and the hours the phone takes work.</p>
+      </div>
+    </div>
+    <div class="tools">
+      <dl class="toollist">
+        <div><dt>download_media</dt><dd><b>Audio and video from almost any site.</b> The bundled yt-dlp fetches it and returns a link. Billed per job plus per hour of media.</dd></div>
+        <div><dt>web_fetch</dt><dd><b>The text of any page,</b> rendered in a real Chromium WebView. Gets through bot checks that block datacenter fetchers.</dd></div>
+        <div><dt>page_screenshot</dt><dd><b>A full-page screenshot</b> from the same real-browser render.</dd></div>
+        <div><dt>site_scrape</dt><dd><b>A whole site, up to 50 pages,</b> crawled from its sitemap and delivered as one JSONL file. Billed per page.</dd></div>
+        <div><dt>web_search</dt><dd><b>Search results with title, link and snippet,</b> fetched from your home IP.</dd></div>
+        <div><dt>your own tool</dt><dd><b>Any Python script you package</b> as a ZIP with a manifest. Scripts get full app access, so install only ones you trust.</dd></div>
+      </dl>
+      <div class="receipt-wrap">
+        <div class="receipt" aria-label="Example shift report">
+          <div class="rh">HENCH &middot; SHIFT REPORT</div>
+          <div class="rs">23:00 &ndash; 07:00 &middot; npub1hench&hellip;q8z</div>
+          <div class="row"><span>download_media &times;4</span><span></span><span>212</span></div>
+          <div class="row"><span>site_scrape &times;2</span><span></span><span>96</span></div>
+          <div class="row"><span>web_search &times;19</span><span></span><span>152</span></div>
+          <div class="row"><span>web_fetch &times;31</span><span></span><span>155</span></div>
+          <div class="row"><span>page_screenshot &times;12</span><span></span><span>72</span></div>
+          <div class="row"><span>ocr_receipts &times;3</span><span></span><span>30</span></div>
+          <div class="rule"></div>
+          <div class="row"><span>platform fee</span><span></span><span>0</span></div>
+          <div class="row total"><span>TOTAL SATS</span><span></span><span>717</span></div>
+          <div class="foot">71 jobs &middot; paid before work &middot; good night</div>
+        </div>
+        <p class="note">Example shift. Real earnings depend on your prices and demand.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band b3">
+  <div class="in">
+    <div class="head">
+      <div class="stamp">04:00<small>still dark</small></div>
+      <div>
+        <h2>Why <em>your</em> phone.</h2>
+        <p>It spends eight hours a night on the charger doing nothing, and it already has what a cloud worker has to rent.</p>
+      </div>
+    </div>
+    <div class="why body-col">
+      <div><h3>It works your hours</h3><p>Set working hours, for example 23:00 to 07:00, and Hench only takes jobs then. During the day the phone is yours again.</p></div>
+      <div><h3>It looks like a person</h3><p>Sites block datacenter IP ranges. A phone on home Wi-Fi gets through to search results and bot-checked pages that servers can't reach.</p></div>
+      <div><h3>Your accounts stay private</h3><p>Pages render in an isolated, logged-out browser profile. Paying clients never see your cookies, and local network addresses are refused.</p></div>
+      <div><h3>Nobody in the middle</h3><p>Jobs travel over Nostr, files sit on Blossom, payments go over Lightning. No server to rent, no open ports, no one takes a cut.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band b4" id="desktop">
+  <div class="in">
+    <div class="head">
+      <div class="stamp">05:10<small>first birds</small></div>
+      <div>
+        <h2>No spare phone? <em>Use a computer.</em></h2>
+      </div>
+    </div>
+    <div class="cli body-col">
+      <div>
+        <p><b>hench-cli</b> is the same worker for any computer, written in Rust. Clients find it the same way they find phones. It does media downloads with the yt-dlp and ffmpeg on your machine and gets paid through your own wallet over NWC.</p>
+        <p>Prices, hours, relays and the on switch live in a local dashboard.</p>
+        <a class="more" href="https://github.com/autonomica-xyz/hench-cli">hench-cli on GitHub &rarr;</a>
+      </div>
+      <div class="term" aria-label="Commands to run hench-cli">
+<pre><span class="c"># point it at your wallet</span>
+<span class="p">$ </span>export HENCH_NWC_URI="nostr+walletconnect://&hellip;"
+<span class="p">$ </span>cargo run --release
+
+<span class="c"># then open the dashboard</span>
+<span class="c"># http://127.0.0.1:8932</span></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band b4" id="wallet" style="background:linear-gradient(var(--n5), var(--n5))">
+  <div class="in">
+    <div class="head">
+      <div class="stamp">06:00<small>before dawn</small></div>
+      <div>
+        <h2>The sats are <em>yours.</em></h2>
+      </div>
+    </div>
+    <div class="wallet body-col">
+      <div>
+        <p>First launch creates a <b>Breez Spark wallet</b> on the phone and derives the worker's Nostr identity from the same 12 words. Write them down before anything else.</p>
+        <p>The words restore your funds in <b>any wallet built on the Breez SDK</b>, so you are never locked into Hench.</p>
+        <p>Prefer your own wallet? Connect it over <b>Nostr Wallet Connect</b> and earnings go straight there. Add your own npub to the free-caller list and your calls skip the invoice.</p>
+      </div>
+      <div class="seed" aria-label="Placeholder for 12 recovery words">
+        <header><span>Recovery words</span><span>write these down</span></header>
+        <div class="words">
+          <span>01</span><span>02</span><span>03</span><span>04</span><span>05</span><span>06</span>
+          <span>07</span><span>08</span><span>09</span><span>10</span><span>11</span><span>12</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="sunrise" aria-hidden="true"><div class="sun"></div><div class="horizon"></div></div>
+
+<section class="morning" id="install">
+  <div class="in">
+    <div class="head">
+      <div class="stamp">07:00<small>good morning</small></div>
+      <div>
+        <h2>You slept. It made <em class="sats-big">717&nbsp;sats.</em></h2>
+        <p>That's the example shift above. Starting your own takes a few minutes and one phone charger.</p>
+      </div>
+    </div>
+    <div class="setup body-col">
+      <ol>
+        <li><span>Install Hench from Zapstore, or download the APK from GitHub, on any Android 7.0 or newer phone.</span></li>
+        <li><span>Open Hench once. It creates the wallet and your worker identity, then switches the worker on.</span></li>
+        <li><span>Go to Settings, then Wallet, and copy the 12 recovery words somewhere safe.</span></li>
+        <li><span>Set your prices and working hours. Plug it in before bed.</span></li>
+      </ol>
+      <div>
+        <dl class="spec">
+          <dt>Android</dt><dd>7.0 and newer (API 24+)</dd>
+          <dt>CPU</dt><dd>arm64 and x86_64</dd>
+          <dt>Browser tools</dt><dd>Need a current WebView. Hench links to the update if yours is too old.</dd>
+          <dt>Speaks</dt><dd>Nostr, Lightning, Blossom, NWC</dd>
+          <dt>License</dt><dd>MIT, with GPL components listed in the source</dd>
+        </dl>
+        <div class="ctas">
+          <a class="btn ink" href="https://zapstore.dev/apps/net.nostr.hench">Get it on Zapstore</a>
+          <a class="btn ink-line" href="https://github.com/autonomica-xyz/hench/releases/latest">Download the APK</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <div class="in">
+      <span>Hench is part of <a href="https://autonomica.xyz">autonomica.xyz</a></span>
+      <span class="fl"><a href="https://github.com/autonomica-xyz/hench">GitHub</a><span class="mono">hench.work</span></span>
+    </div>
+  </footer>
+</section>
+
+<div class="hud" aria-hidden="true"><i id="hudDot"></i><span class="t" id="hudTime">23:00</span><span class="s"><span id="hudSats">0</span> sats <small>tonight</small></span></div>
+
+<script>
+(function () {
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // scroll clock: the page is one night, 23:00 to 07:00
+  var hudTime = document.getElementById('hudTime');
+  var hudSats = document.getElementById('hudSats');
+  var hudDot = document.getElementById('hudDot');
+  var TOTAL = 717, ticking = false;
+  function pad(v) { return String(v).padStart(2, '0'); }
+  function updateHud() {
+    ticking = false;
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    var f = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    var mins = Math.round(23 * 60 + f * 480) % 1440;
+    hudTime.textContent = pad(Math.floor(mins / 60)) + ':' + pad(mins % 60);
+    hudSats.textContent = Math.round(TOTAL * f);
+    var dawn = f > 0.86;
+    hudDot.style.background = dawn ? '#ffc861' : '';
+    hudDot.style.boxShadow = dawn ? '0 0 12px #ffc861' : '';
+  }
+  window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(updateHud); } }, { passive: true });
+  window.addEventListener('resize', updateHud);
+  updateHud();
+
+  // the phone in the hero keeps earning
+  var scene = document.getElementById('scene');
+  var power = document.getElementById('power');
+  var statusEl = document.getElementById('status');
+  var tap = document.getElementById('tap');
+  var satsEl = document.getElementById('sats');
+  var jobsEl = document.getElementById('jobs');
+  var latest = document.getElementById('latest');
+  var latestId = document.getElementById('latestId');
+  var chips = document.getElementById('chips');
+  var sats = 312, jobs = 29, on = true, timer = null, n = 0, first = true;
+  var pool = [
+    ['download_media', 63], ['web_search', 8], ['web_fetch', 5], ['site_scrape', 48],
+    ['page_screenshot', 6], ['web_search', 8], ['web_fetch', 5], ['download_media', 34]
+  ];
+  function job() {
+    var j = pool[n++ % pool.length];
+    latest.textContent = 'Running';
+    latestId.textContent = j[0] + ' · ' + j[1] + ' sats';
+    setTimeout(function () {
+      if (!on) return;
+      sats += j[1]; jobs += 1;
+      satsEl.textContent = sats.toLocaleString('en-US');
+      jobsEl.textContent = jobs;
+      latest.textContent = 'Completed';
+      if (reduce) return;
+      if (first) { chips.innerHTML = ''; first = false; }
+      var c = document.createElement('div');
+      c.className = 'chip fly';
+      c.style.setProperty('--dx', (Math.random() * 80 - 40).toFixed(0) + 'px');
+      c.innerHTML = '+' + j[1] + ' sats<small>' + j[0] + '</small>';
+      chips.appendChild(c);
+      setTimeout(function () { c.remove(); }, 4400);
+    }, 900);
+  }
+  function start() { if (!timer) timer = setInterval(job, reduce ? 4000 : 2200); }
+  function stop() { clearInterval(timer); timer = null; }
+  power.addEventListener('click', function () {
+    on = !on;
+    scene.classList.toggle('asleep', !on);
+    power.classList.toggle('on', on);
+    power.firstChild.textContent = on ? 'ON' : 'OFF';
+    power.setAttribute('aria-pressed', String(on));
+    power.setAttribute('aria-label', on ? 'Worker on. Tap to stop.' : 'Worker off. Tap to start.');
+    statusEl.innerHTML = on ? '&#9679; Worker online' : '&#9675; Worker offline';
+    tap.textContent = on ? 'Tap to stop worker' : 'Tap to start worker';
+    latest.textContent = on ? 'Listening' : 'Idle';
+    if (on) start(); else stop();
+  });
+  start();
+})();
+</script>
+
+</body>
+</html>
