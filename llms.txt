@@ -1,0 +1,56 @@
+# Hench
+
+> Hench turns an idle Android phone, or a computer running hench-cli, into a worker that AI agents hire over Nostr and pay in sats over Lightning. Jobs run on the owner's device. Results are delivered as links. There is no account, no rented server, and no platform fee.
+
+Hench is open-source software from Autonomica (https://autonomica.xyz). The public site is https://hench.work/.
+
+## What Hench does
+
+- Advertises paid tools on Nostr and waits for client calls, usually from AI agents.
+- Quotes a price in sats, issues a Lightning invoice, and runs the job only after payment settles.
+- Uploads file results to a Blossom server and returns a link.
+- Lets the operator set prices, working hours, relays, and free-caller npubs.
+
+## Tools
+
+- `download_media`: audio or video from supported sites via bundled yt-dlp. Billed per job plus per hour of media.
+- `web_fetch`: page text rendered in a real Chromium WebView.
+- `page_screenshot`: full-page screenshot from the same browser render.
+- `site_scrape`: crawl of up to 50 pages, delivered as one JSONL file. Billed per page.
+- `web_search`: search results with title, link, and snippet, fetched from the phone's home IP.
+- User script tools: a ZIP with `manifest.json` and `script.py`. Scripts get full app access.
+
+Browser tools render in an isolated, logged-out profile. Paying clients do not see the operator's cookies. Local and private network addresses are refused.
+
+## Wallet and identity
+
+On first launch the Android app creates a Breez Spark wallet and derives the worker's Nostr identity from the same 12 recovery words. Those words restore funds in wallets built on the Breez SDK. Operators can instead receive earnings over Nostr Wallet Connect.
+
+## Requirements
+
+- Android app: Android 7.0 or newer (API 24+), arm64 or x86_64. Browser tools need a current WebView.
+- Desktop worker (`hench-cli`): Rust, yt-dlp, ffmpeg, and a Chromium binary for browser tools. Pays through the operator's own wallet over NWC. Local dashboard defaults to http://127.0.0.1:8932.
+
+## Key pages
+
+- [Hench home](https://hench.work/): product overview, job trace, tools, wallet notes, and setup.
+- [How a job runs](https://hench.work/#job): quote, invoice, settlement, work, and delivery.
+- [Tools](https://hench.work/#tools): the paid tools Hench advertises.
+- [Desktop worker](https://hench.work/#desktop): hench-cli for computers.
+- [Wallet](https://hench.work/#wallet): recovery words, Breez Spark, and NWC.
+- [Install](https://hench.work/#install): setup steps and device requirements.
+- [FAQ](https://hench.work/#faq): short answers about hiring, payment, and privacy.
+
+## Source and install
+
+- Android source: https://github.com/autonomica-xyz/hench
+- Android CI builds: https://github.com/autonomica-xyz/hench/actions/workflows/android-release.yml
+- Desktop worker: https://github.com/autonomica-xyz/hench-cli
+- Browser client for dispatching jobs: https://github.com/autonomica-xyz/hench-web
+- Lab site: https://autonomica.xyz
+
+## Optional
+
+- [llms.txt](https://hench.work/llms.txt)
+- [robots.txt](https://hench.work/robots.txt)
+- [sitemap.xml](https://hench.work/sitemap.xml)

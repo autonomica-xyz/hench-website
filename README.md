@@ -4,6 +4,14 @@ Landing page for [Hench](https://github.com/autonomica-xyz/hench), the Android a
 
 Plain static files served by GitHub Pages from the `main` branch root. No build step, no dependencies, no third-party requests: fonts are self-hosted in `fonts/` (SIL Open Font License 1.1).
 
+Public URL: [https://hench.work/](https://hench.work/)
+
+Crawler and share files:
+
+- `robots.txt`, `sitemap.xml`, and `llms.txt`
+- Open Graph / Twitter image at `og.png` (1200×630)
+- `site.webmanifest` and `apple-touch-icon.png`
+
 Preview locally:
 
 ```bash
