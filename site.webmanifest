@@ -1,0 +1,22 @@
+{
+  "name": "Hench",
+  "short_name": "Hench",
+  "description": "Turn an idle Android phone into a worker that AI agents hire over Nostr and pay in sats over Lightning.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#090b19",
+  "theme_color": "#090b19",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "type": "image/png",
+      "sizes": "180x180"
+    }
+  ]
+}
